@@ -1,0 +1,74 @@
+name: Deploy snapgrid to the user site
+
+# The source lives in Sayps/snapgrid; this repo exists only because GitHub Pages
+# serves a *user* site (sayps.github.io) at the domain root, which is what the
+# build needs: absolute /assets paths and root-relative canonicals.
+#
+# It clones the public source repo, builds with SITE_ORIGIN so canonicals and the
+# sitemap name the host they are actually served from, runs the same five checks
+# as the weekly gate, and deploys. No secrets, no token, no domain, no cost.
+
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    # Daily at 20:00 UTC (04:00 Asia/Manila), after the content automations.
+    - cron: '0 20 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://sayps.github.io' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone the source repo (public, no credentials needed)
+        run: git clone --depth 1 https://github.com/Sayps/snapgrid.git site
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install
+        working-directory: site
+        run: npm ci
+
+      - name: Build for this host
+        working-directory: site
+        run: npm run build
+
+      - name: Validate (same five checks as the weekly gate)
+        working-directory: site
+        run: |
+          node scripts/validate-build.mjs
+          node scripts/check-links.mjs
+          node scripts/check-content.mjs
+          node scripts/check-schema.mjs
+          node scripts/check-seo.mjs
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
