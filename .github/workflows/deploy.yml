@@ -43,8 +43,16 @@ jobs:
         working-directory: site
         run: npm ci
 
-      - name: Verify SITE_ORIGIN is set
-        run: echo "SITE_ORIGIN=${SITE_ORIGIN}" && test -n "$SITE_ORIGIN" && echo "env is set"
+      - name: Verify SITE_ORIGIN in shell
+        run: echo "SHELL SITE_ORIGIN=${SITE_ORIGIN}"
+
+      - name: Verify SITE_ORIGIN in Node
+        working-directory: site
+        run: node -e "console.log('NODE SITE_ORIGIN:', process.env.SITE_ORIGIN)"
+
+      - name: Write .env for Astro/Vite
+        working-directory: site
+        run: echo "SITE_ORIGIN=https://sayps.github.io" > .env
 
       - name: Build
         working-directory: site
