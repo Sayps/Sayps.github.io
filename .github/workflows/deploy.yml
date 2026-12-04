@@ -1,4 +1,4 @@
-name: Deploy snapgrid to the user site
+﻿name: Deploy snapgrid to the user site
 
 # The source lives in Sayps/snapgrid; this repo exists only because GitHub Pages
 # serves a *user* site (sayps.github.io) at the domain root, which is what the
@@ -72,3 +72,4 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
