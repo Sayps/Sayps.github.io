@@ -4,9 +4,11 @@
 # serves a *user* site (sayps.github.io) at the domain root, which is what the
 # build needs: absolute /assets paths and root-relative canonicals.
 #
-# It clones the public source repo, builds with SITE_ORIGIN so canonicals and the
-# sitemap name the host they are actually served from, runs the same five checks
-# as the weekly gate, and deploys. No secrets, no token, no domain, no cost.
+# It clones the public source repo, patches the fallback domain in astro.config.mjs
+# so the build produces correct canonicals/sitemap without relying on env var
+# propagation through npm/astro (which is broken in this environment), runs the
+# same five checks as the weekly gate, and deploys. No secrets, no token, no
+# domain, no cost.
 
 on:
   push:
@@ -27,11 +29,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      SITE_ORIGIN: https://sayps.github.io
     steps:
       - name: Clone the source repo
         run: git clone --depth 1 https://github.com/Sayps/snapgrid.git site
+
+      - name: Patch astro.config.mjs to use sayps.github.io
+        run: |
+          sed -i "s|'https://snapgrid.app'|'https://sayps.github.io'|" site/astro.config.mjs
+          head -15 site/astro.config.mjs
 
       - uses: actions/setup-node@v4
         with:
@@ -42,17 +47,6 @@ jobs:
       - name: Install
         working-directory: site
         run: npm ci
-
-      - name: Verify SITE_ORIGIN in shell
-        run: echo "SHELL SITE_ORIGIN=${SITE_ORIGIN}"
-
-      - name: Verify SITE_ORIGIN in Node
-        working-directory: site
-        run: node -e "console.log('NODE SITE_ORIGIN:', process.env.SITE_ORIGIN)"
-
-      - name: Write .env for Astro/Vite
-        working-directory: site
-        run: echo "SITE_ORIGIN=https://sayps.github.io" > .env
 
       - name: Build
         working-directory: site
