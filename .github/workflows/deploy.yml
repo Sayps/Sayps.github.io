@@ -46,6 +46,8 @@ jobs:
 
       - name: Build for this host
         working-directory: site
+        env:
+          SITE_ORIGIN: ${{ env.SITE_ORIGIN }}
         run: npm run build
 
       - name: Validate (same five checks as the weekly gate)
@@ -72,4 +74,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
-
