@@ -5,10 +5,8 @@
 # build needs: absolute /assets paths and root-relative canonicals.
 #
 # It clones the public source repo, patches the fallback domain in astro.config.mjs
-# so the build produces correct canonicals/sitemap without relying on env var
-# propagation through npm/astro (which is broken in this environment), runs the
-# same five checks as the weekly gate, and deploys. No secrets, no token, no
-# domain, no cost.
+# so the build produces correct canonicals/sitemap, runs the same five checks as
+# the weekly gate, and deploys. No secrets, no token, no domain, no cost.
 
 on:
   push:
@@ -26,6 +24,9 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  SITE_ORIGIN: https://sayps.github.io
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,7 +34,7 @@ jobs:
       - name: Clone the source repo
         run: git clone --depth 1 https://github.com/Sayps/snapgrid.git site
 
-      - name: Patch astro.config.mjs to use sayps.github.io
+      - name: Patch astro.config.mjs fallback to sayps.github.io
         run: |
           sed -i "s|'https://snapgrid.app'|'https://sayps.github.io'|" site/astro.config.mjs
           head -15 site/astro.config.mjs
