@@ -24,14 +24,13 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
-env:
-  SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://sayps.github.io' }}
-
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SITE_ORIGIN: https://sayps.github.io
     steps:
-      - name: Clone the source repo (public, no credentials needed)
+      - name: Clone the source repo
         run: git clone --depth 1 https://github.com/Sayps/snapgrid.git site
 
       - uses: actions/setup-node@v4
@@ -44,13 +43,17 @@ jobs:
         working-directory: site
         run: npm ci
 
-      - name: Build for this host
+      - name: Verify SITE_ORIGIN is set
+        run: echo "SITE_ORIGIN=${SITE_ORIGIN}" && test -n "$SITE_ORIGIN" && echo "env is set"
+
+      - name: Build
         working-directory: site
-        env:
-          SITE_ORIGIN: ${{ env.SITE_ORIGIN }}
         run: npm run build
 
-      - name: Validate (same five checks as the weekly gate)
+      - name: Verify sitemap host
+        run: head -20 site/dist/sitemap.xml
+
+      - name: Validate
         working-directory: site
         run: |
           node scripts/validate-build.mjs
